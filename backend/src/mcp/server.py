@@ -15,8 +15,7 @@ from src.mcp.service import (
     create_meeting_for_user,
     get_mcp_user,
     list_meeting_for_user,
-    list_meetings_for_user,
-)
+    list_meetings_for_user, )
 from src.meeting.schemas import MeetingIn
 
 settings = get_settings()
@@ -33,7 +32,6 @@ auth = GoogleProvider(
         fernet=Fernet(settings.MCP_STORAGE_ENCRYPTION_KEY),
     ),
 )
-
 
 mcp = FastMCP("Test Tool", auth=auth)
 
@@ -61,12 +59,12 @@ async def create_meeting(meeting: MeetingIn) -> dict[str, Any]:
 
 @mcp.tool
 async def list_meetings(
-    limit: Annotated[
-        int, Field(ge=1, le=50, description="Number of meetings to retrieve (1-50).")
-    ] = 20,
-    offset: Annotated[
-        int, Field(ge=0, description="Number of meetings to skip for pagination.")
-    ] = 0,
+        limit: Annotated[
+            int, Field(ge=1, le=50, description="Number of meetings to retrieve (1-50).")
+        ] = 20,
+        offset: Annotated[
+            int, Field(ge=0, description="Number of meetings to skip for pagination.")
+        ] = 0,
 ) -> ListMeetingsResponse:
     """
     List the authenticated user's CraftMeet meetings as lightweight summaries.
@@ -89,10 +87,15 @@ async def list_meetings(
 
 @mcp.tool
 async def list_meeting(
-    meeting_id: Annotated[
-        uuid.UUID, Field(description="The UUID of the meeting to retrieve.")
-    ],
+        meeting_id: Annotated[
+            uuid.UUID, Field(description="The UUID of the meeting to retrieve.")
+        ],
 ) -> ListMeetingResponse:
+    """
+    List a single CraftMeet meeting for the authenticated user as a lightweight summary.
+    :param meeting_id:  The UUID of the meeting to retrieve.
+    :return: The meeting summary, including the meeting id, title, status, room code, question count,
+    """
     async with AsyncSessionLocal() as db:
         user = await get_mcp_user(db=db)
 
