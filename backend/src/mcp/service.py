@@ -11,6 +11,7 @@ from src.config import get_settings
 from src.exceptions import DatabaseError
 from src.mcp.schemas import ListMeetingResponse, ListMeetingsResponse, MeetingSummary
 from src.meeting.repository import (
+    delete_meeting,
     get_meeting,
     get_meetings,
     insert_meeting,
@@ -212,6 +213,35 @@ async def list_meeting_for_user(
         },
     )
     return ListMeetingResponse(meeting=meeting)
+
+
+async def delete_meeting_for_user(db: AsyncSession, user: User, meeting_id: uuid.UUID):
+    """
+    Deletes a meeting for the user, if it exists and is owned by the user.
+    :param db: Asynchronous database session for queries.
+    :param user: The user requesting the deletion.
+    :param meeting_id:  The UUID of the meeting to delete
+    :return: None
+    """
+    try:
+        deleted = await delete_meeting(db=db, u_id=user.id, m_id=meeting_id)
+        if not deleted:
+            logger.debug(
+                "meeting not found for mcp user or meeting not owned by user",
+                extra={"user_id": str(user.id), "meeting_id": str(meeting_id)},
+            )
+            raise ToolError(
+                f"Meeting with ID {meeting_id} not found or not owned by user."
+            )
+    except DatabaseError as exc:
+        logger.exception(
+            "failed to delete meeting for mcp user",
+            extra={"user_id": str(user.id), "meeting_id": str(meeting_id)},
+        )
+        raise ToolError(
+            f"Failed to delete meeting with ID {meeting_id}. An error occurred while processing your request."
+        ) from exc
+    return
 
 
 def build_meeting_url(meeting_id: uuid.UUID) -> str:

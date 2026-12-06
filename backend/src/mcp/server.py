@@ -13,6 +13,7 @@ from src.database import AsyncSessionLocal
 from src.mcp.schemas import ListMeetingResponse, ListMeetingsResponse
 from src.mcp.service import (
     create_meeting_for_user,
+    delete_meeting_for_user,
     get_mcp_user,
     list_meeting_for_user,
     list_meetings_for_user,
@@ -102,3 +103,20 @@ async def list_meeting(
 
         out = await list_meeting_for_user(db=db, user=user, meeting_id=meeting_id)
         return out
+
+
+@mcp.tool
+async def delete_meeting(
+    meeting_id: Annotated[
+        uuid.UUID, Field(description="The UUID of the meeting to delete.")
+    ],
+) -> None:
+    """
+    Delete a CraftMeet meeting for the authenticated user.
+    :param meeting_id: The UUID of the meeting to delete.
+    :return: None
+    """
+    async with AsyncSessionLocal() as db:
+        user = await get_mcp_user(db=db)
+
+        await delete_meeting_for_user(db=db, user=user, meeting_id=meeting_id)
