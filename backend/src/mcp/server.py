@@ -1,3 +1,4 @@
+import uuid
 from typing import Annotated, Any
 
 from cryptography.fernet import Fernet
@@ -9,10 +10,11 @@ from pydantic import Field
 
 from src.config import get_settings
 from src.database import AsyncSessionLocal
-from src.mcp.schemas import ListMeetingsResponse
+from src.mcp.schemas import ListMeetingResponse, ListMeetingsResponse
 from src.mcp.service import (
     create_meeting_for_user,
     get_mcp_user,
+    list_meeting_for_user,
     list_meetings_for_user,
 )
 from src.meeting.schemas import MeetingIn
@@ -82,4 +84,17 @@ async def list_meetings(
         user = await get_mcp_user(db=db)
 
         out = await list_meetings_for_user(db=db, user=user, limit=limit, offset=offset)
+        return out
+
+
+@mcp.tool
+async def list_meeting(
+    meeting_id: Annotated[
+        uuid.UUID, Field(description="The UUID of the meeting to retrieve.")
+    ],
+) -> ListMeetingResponse:
+    async with AsyncSessionLocal() as db:
+        user = await get_mcp_user(db=db)
+
+        out = await list_meeting_for_user(db=db, user=user, meeting_id=meeting_id)
         return out

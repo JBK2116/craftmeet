@@ -5,6 +5,7 @@ import uuid
 
 from pydantic import BaseModel, Field
 
+from src.meeting.schemas import MeetingOut
 from src.types import MeetingStatus
 
 
@@ -34,4 +35,12 @@ class ListMeetingsResponse(BaseModel):
     )
     next_offset: int | None = Field(
         description="The offset to use for the next page of results, if any."
+    )
+
+
+class ListMeetingResponse(BaseModel):
+    """Response returned by the list_meeting MCP tool."""
+
+    meeting: MeetingOut = Field(
+        description="The detailed information of the requested meeting."
     )

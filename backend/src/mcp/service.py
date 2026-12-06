@@ -9,8 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth.repository import get_user
 from src.config import get_settings
 from src.exceptions import DatabaseError
-from src.mcp.schemas import ListMeetingsResponse, MeetingSummary
+from src.mcp.schemas import ListMeetingResponse, ListMeetingsResponse, MeetingSummary
 from src.meeting.repository import (
+    get_meeting,
     get_meetings,
     insert_meeting,
     insert_question,
@@ -176,6 +177,41 @@ async def list_meetings_for_user(
         has_more=has_more,
         next_offset=next_offset,
     )
+
+
+async def list_meeting_for_user(
+    db: AsyncSession, user: User, meeting_id: uuid.UUID
+) -> ListMeetingResponse:
+    """
+    Lists a single meeting for the user as a lightweight summary.
+    :param db: Database session for database queries.
+    :param user: The user whose meeting to list.
+    :param meeting_id: The ID of the meeting to retrieve.
+    :return: A lightweight summary of the requested meeting.
+    """
+    logger.info(
+        "listing single meeting",
+        extra={"user_id": str(user.id), "meeting_id": str(meeting_id)},
+    )
+
+    meeting: Meeting | None = await get_meeting(db=db, m_id=meeting_id)
+    if meeting is None:
+        logger.debug(
+            "meeting not found for mcp user",
+            extra={"user_id": str(user.id), "meeting_id": str(meeting_id)},
+        )
+        raise ToolError(f"Meeting with ID {meeting_id} not found.")
+
+    logger.info(
+        "single meeting listed via mcp",
+        extra={
+            "user_id": str(user.id),
+            "meeting_id": str(meeting.id),
+            "room_code": meeting.room_code,
+            "question_count": meeting.total_questions,
+        },
+    )
+    return ListMeetingResponse(meeting=meeting)
 
 
 def build_meeting_url(meeting_id: uuid.UUID) -> str:
